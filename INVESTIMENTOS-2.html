@@ -1,0 +1,370 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>INVESTIMENTOS</title>
+<meta name="claude:search" content="Sistema web para lançar operações diárias de day trade em ações e ver gain, loss, taxas da B3, capital e IR por mês. Diário de trade, planilha de operações, controle de bolsa.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* resumo no topo, lançamento, depois histórico e apuração mensal */
+:root{--bg:#f1f4f6;--card:#fff;--fg:#13232f;--mute:#5a6b77;--line:#d6dee4;--acc:#14567a;--on:#fff;--gain:#13794a;--loss:#b3362c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e171e;--card:#16222b;--fg:#e4edf2;--mute:#93a6b3;--line:#2a3b47;--acc:#6bb8e0;--on:#08141c;--gain:#4ccb8b;--loss:#ff8278;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e171e;--card:#16222b;--fg:#e4edf2;--mute:#93a6b3;--line:#2a3b47;--acc:#6bb8e0;--on:#08141c;--gain:#4ccb8b;--loss:#ff8278;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+main>*{min-width:0}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px}
+p{margin:4px 0;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px}
+.kpis span{display:block;color:var(--mute);font-size:12px}
+.kpis b{font:600 19px "IBM Plex Mono",monospace}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:3px;color:var(--mute);font-size:12px;min-width:0}
+input,button{font:inherit;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px;min-width:0;width:100%;box-sizing:border-box}
+button{cursor:pointer;width:auto}
+button.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+.g{color:var(--gain)}.l{color:var(--loss)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+svg{width:100%;height:120px;display:block}
+select{font:inherit;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button[aria-pressed="true"]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.view{display:grid;gap:20px;min-width:0}.view>*{min-width:0}
+#gate{max-width:360px;width:100%;margin:auto;box-sizing:border-box}#gate form{grid-template-columns:1fr}
+
+/* visual limpo */
+main{gap:16px;max-width:980px}.view{gap:16px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}
+#status{flex-basis:100%;font-size:12px;margin:0}#quem{margin:0}
+nav{gap:20px;border-bottom:1px solid var(--line)}
+nav button,nav button[aria-pressed="true"]{background:none;color:var(--mute);border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0}
+nav button[aria-pressed="true"]{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
+#sair{margin-left:auto}
+.card{border-radius:10px;padding:20px}h2{margin-bottom:14px}
+.kpis{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpis div{border:0;border-radius:0;padding:14px 16px;box-shadow:0 0 0 1px var(--line)}
+th,td{padding:10px 8px}tbody tr:last-child td{border-bottom:0}
+td button{border:0;background:none;color:var(--acc);padding:2px 4px;font-size:12px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;grid-column:1/-1}
+#preview:empty,#status:empty{display:none}
+#form{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+#aviso{border-color:var(--loss);color:var(--loss);font-weight:600}
+</style>
+<main>
+<header><h1><svg viewBox="0 0 64 64" width="36" height="36" role="img" aria-label="Investimentos" style="width:48px;height:48px;display:block"><rect width="64" height="64" rx="14" fill="#14567a"/><g fill="#fff"><rect x="13" y="39" width="9" height="13" rx="2"/><rect x="28" y="32" width="9" height="20" rx="2"/><rect x="43" y="25" width="9" height="27" rx="2"/></g><path d="M12 30 26 19l8 6 16-13M40 12h10v10" fill="none" stroke="#4ccb8b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></h1><p id="quem"></p><p id="status" role="status">Carregando…</p></header>
+<section class="card" id="gate" hidden>
+<h2 id="gateTitle">Entrar</h2>
+<p id="gateHelp"></p>
+<form id="login" novalidate>
+<label>Usuário<input id="usr" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+<label id="pwdL">Senha<input id="pwd" type="password" autocomplete="current-password"></label>
+<label id="recL" hidden>Código de recuperação<input id="rec" autocomplete="off"></label>
+<label class="novoF" hidden>Corretora<input id="corretora"></label>
+<label class="novoF" hidden>Número da conta<input id="conta"></label>
+<button class="main" id="enter">Entrar</button>
+<button type="button" id="novoUser">Criar novo usuário</button>
+<button type="button" id="forgot">Esqueci a senha</button>
+</form>
+<p id="gateMsg" role="alert"></p>
+<div id="codeBox" hidden><p>Anote este código. Ele é a única forma de redefinir a senha e não será mostrado de novo.</p><p><b id="code"></b></p><button class="main" id="noted">Já anotei</button></div>
+</section>
+<div id="app" class="view" hidden>
+<nav><button data-v="vOps" aria-pressed="true">Operações</button><button data-v="vRel" aria-pressed="false">Performance</button><button data-v="vIr" aria-pressed="false">IR mensal</button><button data-v="vCfg" aria-pressed="false">Perfil e corretora</button><button id="sair">Sair</button></nav>
+<div class="view" id="vCfg" hidden>
+<section class="card">
+<h2>Perfil, corretora e conta</h2>
+<div class="bar">
+<label>Capital inicial (R$)<input id="capital" inputmode="decimal"></label>
+<label>Taxa B3 por lado (%)<input id="taxa" inputmode="decimal" value="0,023"></label>
+<label>Corretora<input id="cCorretora"></label>
+<label>Número da conta<input id="cConta"></label>
+<label>Limite de perda diária (R$)<input id="cLimite" inputmode="decimal" placeholder="sem limite"></label>
+<button id="salvarCfg">Salvar</button>
+</div>
+</section>
+<section class="card"><h2>Backup deste perfil</h2>
+<div class="bar"><button id="bkp">Baixar backup</button><label>Restaurar backup (.json)<input type="file" id="restore" accept=".json,application/json"></label></div>
+<p id="bkpMsg" role="status"></p></section>
+</div>
+<div class="view" id="vOps">
+<section class="card" id="aviso" role="alert" hidden></section>
+<section class="kpis" id="kpis"></section>
+<section class="card">
+<h2 id="formTitle">Nova operação</h2>
+<form id="form" novalidate>
+<label>Mercado<select id="mercado"><option value="acao">Ações</option><option value="opcao">Opções</option><option value="win">Mini índice (WIN)</option><option value="wdo">Mini dólar (WDO)</option></select></label>
+<label>Tipo<select id="modo"><option value="day">Day trade</option><option value="swing">Swing trade</option></select></label>
+<label>Data (do encerramento)<input type="date" id="data"></label>
+<label>Nota de corretagem nº<input id="nota"></label>
+<label>Ativo<input id="ativo" placeholder="PETR4"></label>
+<label>Quantidade<input id="qtd" inputmode="numeric"></label>
+<label>Preço de compra<input id="compra" inputmode="decimal"></label>
+<label>Preço de venda<input id="venda" inputmode="decimal"></label>
+<label>Corretagem total (R$)<input id="corr" inputmode="decimal" value="0"></label>
+<label>Taxas B3 da nota (R$)<input id="taxasNota" inputmode="decimal" placeholder="automático em ações"></label>
+<label>Estratégia<input id="estrategia" placeholder="ex.: rompimento"></label>
+<label>Observação<input id="obs" maxlength="300"></label>
+<div class="actions"><button class="main" id="add">Lançar operação</button><button type="button" id="cancel" hidden>Cancelar edição</button></div>
+</form>
+<p id="preview" aria-live="polite"></p>
+</section>
+<section class="card">
+<h2>Aportes e retiradas</h2>
+<form id="movForm" novalidate>
+<label>Tipo<select id="mTipo"><option value="aporte">Aporte</option><option value="retirada">Retirada</option></select></label>
+<label>Data<input type="date" id="mData"></label>
+<label>Valor (R$)<input id="mValor" inputmode="decimal"></label>
+<label>Observação<input id="mObs" maxlength="300"></label>
+<div class="actions"><button class="main" id="mAdd">Lançar</button></div>
+</form>
+<p id="mMsg" role="alert"></p>
+<div class="scroll"><table><thead><tr><th>Data</th><th>Tipo</th><th>Valor</th><th>Observação</th><th></th></tr></thead><tbody id="movs"></tbody></table></div>
+</section>
+<section class="card">
+<h2>Operações</h2>
+<div class="scroll"><table><thead><tr><th>Data</th><th>Nota</th><th>Ativo</th><th>Tipo</th><th>Estratégia</th><th>Qtd</th><th>Compra</th><th>Venda</th><th>Resultado bruto</th><th>Taxas</th><th>Resultado líquido</th><th>Capital</th><th></th></tr></thead><tbody id="ops"></tbody></table></div>
+<p><button id="csv" hidden>Baixar cópia em CSV</button></p>
+</section>
+<section class="card"><h2>Evolução do capital (antes do IR)</h2><div id="chart"></div></section>
+</div>
+<div class="view" id="vRel" hidden>
+<section class="card"><h2>Relatório de performance</h2>
+<div class="bar"><label>De<input type="date" id="de"></label><label>Até<input type="date" id="ate"></label><button id="mesAtual">Mês atual</button><button id="tudo">Tudo</button><button class="main" id="relPdf" hidden>Baixar PDF</button><button id="relCsv" hidden>Baixar CSV</button></div><p id="relMsg" role="status"></p><div></div></section>
+<section class="kpis" id="met"></section>
+<section class="card"><h2>Aportes e retiradas no período</h2><div class="scroll"><table><thead><tr><th>Data</th><th>Tipo</th><th>Valor</th><th>Observação</th></tr></thead><tbody id="relMovs"></tbody></table></div></section>
+<section class="card"><h2>Por ativo</h2><div class="scroll"><table><thead><tr><th>Ativo</th><th>Operações</th><th>Acerto</th><th>Resultado</th></tr></thead><tbody id="porAtivo"></tbody></table></div></section>
+<section class="card"><h2>Por estratégia</h2><div class="scroll"><table><thead><tr><th>Estratégia</th><th>Operações</th><th>Acerto</th><th>Resultado</th></tr></thead><tbody id="porEstr"></tbody></table></div></section>
+<section class="card"><h2>Por dia da semana</h2><div class="scroll"><table><thead><tr><th>Dia</th><th>Operações</th><th>Acerto</th><th>Resultado</th></tr></thead><tbody id="porDia"></tbody></table></div></section>
+</div>
+<div class="view" id="vIr" hidden>
+<section class="card">
+<h2>Apuração mensal do IR</h2>
+<div class="scroll"><table><thead><tr><th>Mês</th><th>Day trade</th><th>Swing trade</th><th>Prejuízo compensado</th><th>IR devido</th><th>IRRF</th><th>DARF a pagar</th><th>Pagamento</th></tr></thead><tbody id="meses"></tbody></table></div>
+<p>Estimativa: day trade 20%, swing trade 15%, com prejuízos compensados separadamente. Swing em ações é isento se as vendas do mês forem até R$ 20.000,00. Informe o IRRF das notas para substituir o valor estimado. DARF 6015 abaixo de R$ 10,00 acumula.</p>
+<h2>Registrar IRRF e pagamento</h2>
+<form id="mesForm" novalidate>
+<label>Mês<input type="month" id="pMes" placeholder="AAAA-MM"></label>
+<label>IRRF das notas (R$)<input id="pIrrf" inputmode="decimal"></label>
+<label>DARF pago em<input type="date" id="pData"></label>
+<label>Valor pago (R$)<input id="pValor" inputmode="decimal"></label>
+<div class="actions"><button class="main" id="pSave">Salvar mês</button></div>
+</form>
+<p id="pMsg" role="alert"></p>
+</section>
+</div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/*
+  INVESTIMENTOS — integração Supabase
+  1) No HTML, antes deste script, adicione:
+     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  2) Substitua o script JavaScript antigo inteiro por este arquivo.
+  3) Preencha SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY abaixo.
+  Nunca use a chave service_role no navegador.
+*/
+const SUPABASE_URL = "https://woskwritguhzqtevfnjh.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_jCV24qACGQZl9AAPFPDOLw_JS-bFnlh";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const $ = id => document.getElementById(id);
+const brl = v => Number(v || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const r2 = v => Math.sign(v)*Math.round(Math.abs(v)*100+1e-7)/100;
+const num = s => {s=String(s??"").trim().replace(/\s|R\$/g,"");if(!s)return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");return Number(s)};
+const MULT={acao:1,opcao:1,win:.2,wdo:10}, NOMES={acao:"Ações",opcao:"Opções",win:"WIN",wdo:"WDO"};
+let session=null, authUser=null, profiles={}, cfgs={}, pid="", viewingId="", isAdmin=false;
+let ops=[], cfg={capital:0,taxa:0.023,limite:0}, editing=null, metRows=[];
+let realtime=null, passwordRecovery=false;
+
+const DEF=()=>({capital:0,taxa:0.023,limite:0});
+const own=()=>ops.filter(o=>(o.dono||"")===viewingId);
+const mine=()=>own().filter(o=>!o.tipo);
+const movs=()=>own().filter(o=>o.tipo==="aporte"||o.tipo==="retirada").sort((a,b)=>a.data.localeCompare(b.data)||(a.criado||0)-(b.criado||0));
+const tipoOp=o=>(NOMES[o.mercado||"acao"])+(o.modo==="swing"?" swing":" day");
+const mesDoc=m=>own().find(o=>o.tipo==="mes"&&o.mes===m)||{};
+const novoId=()=>crypto.randomUUID();
+const csvTxt=v=>String(v||"").replace(/[;\r\n]/g," ").replace(/^[=+\-@\t]/,"");
+const sinal=m=>m.tipo==="aporte"?m.valor:-m.valor;
+const tone=v=>v>0?"g":v<0?"l":"";
+function cell(tr,text,cls){const td=tr.insertCell();td.textContent=text;if(cls)td.className=cls;return td}
+function empty(tb,n,text){const td=tb.insertRow().insertCell();td.colSpan=n;td.textContent=text}
+function hoje(){return new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"})}
+function status(t){$("status").textContent=t||""}
+function errorText(e){return e?.message||"Erro inesperado."}
+function mapTrade(r){return {id:r.id,dono:r.user_id,data:r.trade_date,nota:r.brokerage_note||"",ativo:r.asset||"",mercado:r.market||"acao",modo:r.trade_mode||"day",qtd:Number(r.quantity),compra:Number(r.buy_price),venda:Number(r.sell_price),corr:Number(r.brokerage_fee||0),taxasNota:r.b3_fees_note==null?null:Number(r.b3_fees_note),taxa:Number(r.b3_rate??cfgs[r.user_id]?.taxa??0.023),estrategia:r.strategy||"",obs:r.observation||"",criado:r.created_order||0};}
+function mapMovement(r){return {id:r.id,dono:r.user_id,tipo:r.movement_type,data:r.movement_date,valor:Number(r.amount),obs:r.observation||"",criado:r.created_order||0};}
+function mapTax(r){const m=String(r.tax_month).slice(0,7);return {id:r.id,dono:r.user_id,tipo:"mes",mes:m,irrf:r.irrf==null?null:Number(r.irrf),pagoData:r.payment_date||"",pagoValor:r.payment_amount==null?null:Number(r.payment_amount),criado:r.created_order||0};}
+function dbTrade(o){return {id:o.id,user_id:o.dono,trade_date:o.data,brokerage_note:o.nota||null,asset:o.ativo,market:o.mercado,trade_mode:o.modo,quantity:o.qtd,buy_price:o.compra,sell_price:o.venda,brokerage_fee:o.corr,b3_fees_note:o.taxasNota,b3_rate:o.taxa,strategy:o.estrategia||null,observation:o.obs||null,created_order:o.criado||Date.now()};}
+function dbMovement(o){return {id:o.id,user_id:o.dono,movement_date:o.data,movement_type:o.tipo,amount:o.valor,observation:o.obs||null,created_order:o.criado||Date.now()};}
+function dbTax(o){return {id:o.id,user_id:o.dono,tax_month:o.mes+"-01",irrf:o.irrf,payment_date:o.pagoData||null,payment_amount:o.pagoValor,created_order:o.criado||Date.now()};}
+function calc(o){const m=o.mercado||"acao",bruto=r2(o.qtd*(o.venda-o.compra)*MULT[m]);const rate=o.modo==="swing"?0.03:o.taxa;const taxas=o.taxasNota!=null?o.taxasNota:m==="acao"?r2(r2(o.qtd*o.compra*rate/100)+r2(o.qtd*o.venda*rate/100)):0;return{bruto,taxas,liq:r2(bruto-taxas-o.corr)}}
+
+function gate(show=true){
+ $("gate").hidden=!show;$("app").hidden=show;
+ if(show){$("gateTitle").textContent=passwordRecovery?"Definir nova senha":"Entrar";$("gateHelp").textContent=passwordRecovery?"Digite sua nova senha.":"Entre com seu e-mail e senha do Supabase."; $("enter").textContent=passwordRecovery?"Salvar nova senha":"Entrar";$("novoUser").hidden=passwordRecovery;$("forgot").hidden=passwordRecovery;$("pwdL").hidden=false;document.querySelectorAll(".novoF").forEach(x=>x.hidden=true);$("recL").hidden=true;}
+}
+function setGateMessage(t){$("gateMsg").textContent=t}
+function updateWho(){const p=profiles[viewingId]||{};$("quem").textContent=[p.username||authUser?.email,p.brokerage,p.account_number&&"conta "+p.account_number,isAdmin?"administrador":""].filter(Boolean).join(" · ")}
+async function loadAll(){
+ const [pr,st,tr,mv,tx]=await Promise.all([
+  sb.from("profiles").select("*"),
+  sb.from("settings").select("*"),
+  sb.from("trades").select("*").order("trade_date").order("created_order"),
+  sb.from("movements").select("*").order("movement_date").order("created_order"),
+  sb.from("monthly_taxes").select("*").order("tax_month")
+ ]);
+ for(const x of [pr,st,tr,mv,tx])if(x.error)throw x.error;
+ profiles={};for(const p of pr.data||[])profiles[p.id]=p;
+ cfgs={};for(const s of st.data||[])cfgs[s.user_id]={capital:Number(s.capital||0),taxa:Number(s.b3_rate??0.023),limite:Number(s.daily_loss_limit||0)};
+ ops=[...(tr.data||[]).map(mapTrade),...(mv.data||[]).map(mapMovement),...(tx.data||[]).map(mapTax)];
+ const me=profiles[authUser.id]||{};
+ isAdmin=me.role==="admin";
+ viewingId=authUser.id;
+ cfg={...DEF(),...(cfgs[viewingId]||{})};
+ if(isAdmin)buildAdminPicker();
+ else $("adminPicker")?.remove();
+}
+function buildAdminPicker(){
+ let wrap=$("adminPicker");
+ if(!wrap){wrap=document.createElement("label");wrap.id="adminPicker";wrap.style.cssText="display:flex;gap:8px;align-items:center;max-width:360px;margin:0 0 4px";wrap.innerHTML='<span>Perfil:</span><select id="adminUserSelect"></select>';$("quem").insertAdjacentElement("afterend",wrap);}
+ const sel=$("adminUserSelect"),old=sel.value;sel.textContent="";
+ Object.values(profiles).sort((a,b)=>(a.username||"").localeCompare(b.username||"")).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=[p.username||p.display_name||p.id.slice(0,8),p.brokerage].filter(Boolean).join(" · ");sel.append(o)});
+ sel.value=profiles[old]?old:authUser.id;
+ sel.onchange=()=>{viewingId=sel.value;cfg={...DEF(),...(cfgs[viewingId]||{})};show();};
+}
+async function refreshData(){await loadAll();show()}
+function subscribeRealtime(){
+ if(realtime)sb.removeChannel(realtime);
+ realtime=sb.channel("investimentos-sync")
+  .on("postgres_changes",{event:"*",schema:"public",table:"trades"},()=>refreshData().catch(()=>{}))
+  .on("postgres_changes",{event:"*",schema:"public",table:"movements"},()=>refreshData().catch(()=>{}))
+  .on("postgres_changes",{event:"*",schema:"public",table:"monthly_taxes"},()=>refreshData().catch(()=>{}))
+  .on("postgres_changes",{event:"*",schema:"public",table:"settings"},()=>refreshData().catch(()=>{}))
+  .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},()=>refreshData().catch(()=>{}))
+  .subscribe();
+}
+async function persist(o){
+ if(o.tipo==="aporte"||o.tipo==="retirada"){const {error}=await sb.from("movements").upsert(dbMovement(o));if(error)throw error;return}
+ if(o.tipo==="mes"){const {error}=await sb.from("monthly_taxes").upsert(dbTax(o));if(error)throw error;return}
+ const {error}=await sb.from("trades").upsert(dbTrade(o));if(error)throw error;
+}
+async function remove(id){
+ const o=ops.find(x=>x.id===id);if(!o)return;
+ const table=o.tipo==="mes"?"monthly_taxes":o.tipo?"movements":"trades";
+ const {error}=await sb.from(table).delete().eq("id",id);if(error){status("Não foi possível excluir: "+error.message);return}
+ ops=ops.filter(x=>x.id!==id);render();
+}
+async function save(id,o){o.id=id;o.dono=viewingId;await persist(o);ops=ops.filter(p=>p.id!==id).concat(o)}
+function show(){
+ cfg={...DEF(),...(cfgs[viewingId]||{})};fill();
+ const p=profiles[viewingId]||{};$("cCorretora").value=p.brokerage||"";$("cConta").value=p.account_number||"";
+ $("bkpMsg").textContent="";updateWho();render();fillMes();
+}
+function unlock(){gate(false);$("login").hidden=false;$("codeBox").hidden=true;show();const p=profiles[viewingId]||{};if(!p.brokerage||!p.account_number){document.querySelector('nav [data-v="vCfg"]').click();status("Preencha a corretora e o número da conta e clique em Salvar.");}else status("");}
+$("login").onsubmit=async e=>{
+ e.preventDefault();const email=$("usr").value.trim(),password=$("pwd").value,msg=setGateMessage;$("enter").disabled=true;
+ try{
+  if(passwordRecovery){if(password.length<8)return msg("Use uma senha com pelo menos 8 caracteres.");const {error}=await sb.auth.updateUser({password});if(error)throw error;passwordRecovery=false;msg("Senha alterada. Você já pode usar o sistema.");await startApp();return}
+  const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
+  session=data.session;authUser=data.user;await startApp();
+ }catch(err){msg(err.message||"Não foi possível entrar. Confira e-mail e senha.");}
+ finally{$("enter").disabled=false}
+};
+$("novoUser").onclick=async()=>{
+ const email=$("usr").value.trim(),password=$("pwd").value,brokerage=$("corretora").value.trim(),account=$("conta").value.trim();
+ if(!email||!email.includes("@")||password.length<8||!brokerage||!account){setGateMessage("Informe e-mail válido, senha com pelo menos 8 caracteres, corretora e número da conta.");return}
+ $("novoUser").disabled=true;
+ try{const {data,error}=await sb.auth.signUp({email,password,options:{data:{username:email.split("@")[0],display_name:email.split("@")[0]}}});if(error)throw error;
+  if(data.session){authUser=data.user;session=data.session;await sb.from("profiles").update({brokerage,account_number:account}).eq("id",authUser.id);await startApp();}
+  else setGateMessage("Cadastro iniciado. Confirme seu e-mail pelo link enviado e depois entre no sistema. Seu perfil será criado automaticamente.");
+ }catch(e){setGateMessage(e.message||"Não foi possível criar a conta.");}
+ $("novoUser").disabled=false;
+};
+$("forgot").onclick=async()=>{
+ const email=$("usr").value.trim();if(!email||!email.includes("@")){setGateMessage("Digite seu e-mail no campo Usuário e clique novamente.");return}
+ try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0]});if(error)throw error;setGateMessage("Enviamos um link de redefinição para seu e-mail. Abra o link neste mesmo navegador.");}catch(e){setGateMessage(e.message)}
+};
+$("sair").onclick=async()=>{if(realtime)await sb.removeChannel(realtime);await sb.auth.signOut();session=null;authUser=null;ops=[];profiles={};cfgs={};pid=viewingId="";gate(true);status("Sessão encerrada.");};
+async function startApp(){const {data,error}=await sb.auth.getSession();if(error)throw error;session=data.session;if(!session){gate(true);return}authUser=session.user;await loadAll();subscribeRealtime();unlock();}
+sb.auth.onAuthStateChange((event,s)=>{session=s; if(event==="PASSWORD_RECOVERY"){passwordRecovery=true;gate(true);$("gateTitle").textContent="Definir nova senha";$("gateHelp").textContent="Digite a nova senha e clique em Salvar nova senha.";$("enter").textContent="Salvar nova senha";} });
+
+function render(){
+ const list=mine().sort((a,b)=>a.data.localeCompare(b.data)||(a.criado||0)-(b.criado||0));
+ let cap=cfg.capital,gain=0,loss=0,tax=0;const rows=[],pts=[cap],days={},ms=movs();let i=0;
+ const aplica=ate=>{while(i<ms.length&&ms[i].data<=ate){cap=r2(cap+sinal(ms[i++]));pts.push(cap)}};
+ for(const o of list){aplica(o.data);const c=calc(o);cap=r2(cap+c.liq);tax+=c.taxas;if(c.liq>0)gain+=c.liq;else loss+=c.liq;pts.push(cap);rows.push({o,c,cap});days[o.data]=(days[o.data]||0)+c.liq}
+ aplica("9999");
+ const mb=$("movs");mb.textContent="";if(!ms.length)empty(mb,5,"Nenhum aporte ou retirada.");
+ for(const m of ms.slice().reverse()){const tr=mb.insertRow();cell(tr,m.data.split("-").reverse().join("/"));cell(tr,m.tipo==="aporte"?"Aporte":"Retirada");cell(tr,brl(sinal(m)),tone(sinal(m)));cell(tr,m.obs||"—");const x=document.createElement("button");x.textContent="Excluir";x.onclick=()=>confirmDelete(x,m.id);cell(tr,"").append(x)}
+ const dia=r2(list.filter(o=>o.data===hoje()).reduce((s,o)=>s+calc(o).liq,0)),lim=cfg.limite;$("aviso").hidden=!(lim>0&&dia<=-lim);if(!$("aviso").hidden)$("aviso").textContent=`Limite de perda diária atingido: ${brl(dia)} hoje (limite ${brl(lim)}).`;
+ const k=$("kpis");k.textContent="";for(const[n,v,c]of[["Capital atual",cap,""],["Resultado bruto",r2(rows.reduce((s,x)=>s+x.c.bruto,0)),tone(rows.reduce((s,x)=>s+x.c.bruto,0))],["Resultado líquido",r2(gain+loss),tone(r2(gain+loss))],["Taxas B3",tax,""]]){const d=document.createElement("div"),s=document.createElement("span"),b=document.createElement("b");s.textContent=n;b.textContent=brl(v);b.className=c;d.append(s,b);k.append(d)}
+ const tb=$("ops");tb.textContent="";if(!rows.length)empty(tb,13,"Nenhuma operação ainda. Preencha o formulário acima para lançar a primeira.");
+ for(const{o,c,cap}of rows.slice().reverse()){const tr=tb.insertRow();cell(tr,o.data.split("-").reverse().join("/"));cell(tr,o.nota||"pendente");cell(tr,o.ativo);cell(tr,tipoOp(o));cell(tr,o.estrategia||"—").title=o.obs||"";cell(tr,o.qtd.toLocaleString("pt-BR"));cell(tr,brl(o.compra));cell(tr,brl(o.venda));cell(tr,brl(c.bruto),tone(c.bruto));cell(tr,brl(c.taxas));cell(tr,brl(c.liq),tone(c.liq));cell(tr,brl(cap));const td=cell(tr,""),e=document.createElement("button"),x=document.createElement("button");e.textContent="Editar";x.textContent="Excluir";e.onclick=()=>edit(o);x.onclick=()=>confirmDelete(x,o.id);td.append(e," ",x)}
+ renderIr(list);report();
+ const ch=$("chart");ch.textContent="";if(pts.length<2){ch.textContent="O gráfico aparece depois do primeiro lançamento.";return}
+ const lo=Math.min(...pts),hi=Math.max(...pts),y=v=>hi===lo?50:95-(v-lo)/(hi-lo)*90;ch.innerHTML=`<svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Evolução do capital"><polyline fill="none" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts.map((v,i)=>i/(pts.length-1)*100+","+y(v)).join(" ")}"/></svg>`;const p=document.createElement("p");p.textContent=`Mínimo ${brl(lo)} · Máximo ${brl(hi)}`;ch.append(p)
+}
+function confirmDelete(button,id){if(button.dataset.sure){remove(id);return}button.dataset.sure="1";button.textContent="Confirmar exclusão";setTimeout(()=>{delete button.dataset.sure;button.textContent="Excluir"},4000)}
+function renderIr(list){
+ const M={},days={};for(const o of list){const k=o.data.slice(0,7),m=M[k]||={day:0,sa:0,so:0,vendas:0,irrf:0},r=calc(o).liq;if(o.modo==="swing"){if((o.mercado||"acao")==="acao"){m.sa+=r;const v=o.qtd*o.venda;m.vendas+=v;m.irrf+=v*0.00005}else m.so+=r}else{m.day+=r;days[o.data]=(days[o.data]||0)+r}}
+ for(const[d,v]of Object.entries(days))if(v>0)M[d.slice(0,7)].irrf+=r2(v*0.01);
+ const mt=$("meses");mt.textContent="";if(!list.length)empty(mt,8,"Os meses aparecem depois do primeiro lançamento.");let pd=0,ps=0,acum=0,cred=0,ano="";
+ for(const key of Object.keys(M).sort()){const m=M[key],d=mesDoc(key);if(key.slice(0,4)!==ano){ano=key.slice(0,4);cred=0}const day=r2(m.day),isento=m.vendas<=20000&&m.sa>0,com=r2((isento?0:m.sa)+m.so);const ud=Math.min(pd,Math.max(0,day)),us=Math.min(ps,Math.max(0,com));const ir=r2(r2(Math.max(0,day-ud)*0.2)+r2(Math.max(0,com-us)*0.15));pd=r2(pd-ud+Math.max(0,-day));ps=r2(ps-us+Math.max(0,-com));const irrf=d.irrf!=null?d.irrf:r2(m.irrf);cred=r2(cred+irrf);const ab=Math.min(cred,ir);cred=r2(cred-ab);acum=r2(acum+ir-ab);let darf=0;if(acum>=10){darf=acum;acum=0}const tr=mt.insertRow();cell(tr,key.split("-").reverse().join("/"));cell(tr,brl(day),tone(day));cell(tr,brl(r2(m.sa+m.so))+(isento?" (ações isentas)":""),tone(r2(m.sa+m.so)));cell(tr,brl(r2(ud+us)));cell(tr,brl(ir));cell(tr,brl(irrf)+(d.irrf!=null?"":" (est.)"));cell(tr,brl(darf));cell(tr,d.pagoData?`Pago ${d.pagoData.split("-").reverse().join("/")} · ${brl(d.pagoValor)}`:darf?"Pendente":"—",d.pagoData?"g":darf?"l":"")}
+}
+function fillMes(){const d=mesDoc($("pMes").value),f=v=>v!=null?String(v).replace(".",","):"";$("pIrrf").value=f(d.irrf);$("pData").value=d.pagoData||"";$("pValor").value=f(d.pagoValor);$("pMsg").textContent=""}
+$("pMes").onchange=fillMes;
+function report(){
+ const de=$("de").value,ate=$("ate").value,all=mine().sort((a,b)=>a.data.localeCompare(b.data)||(a.criado||0)-(b.criado||0)),inside=o=>(!de||o.data>=de)&&(!ate||o.data<=ate);
+ const start=r2(all.filter(o=>de&&o.data<de).reduce((s,o)=>s+calc(o).liq,cfg.capital)+movs().filter(m=>de&&m.data<de).reduce((s,m)=>s+sinal(m),0));
+ const aportes=movs().filter(m=>m.tipo==="aporte"&&inside(m)).reduce((s,m)=>s+m.valor,0),base=r2(start+aportes),l=all.filter(inside).map(o=>({o,r:calc(o).liq})),n=l.length,w=l.filter(x=>x.r>0),p=l.filter(x=>x.r<0),sum=a=>r2(a.reduce((s,x)=>s+x.r,0)),tot=sum(l),gw=sum(w),gl=-sum(p),mw=w.length?gw/w.length:0,ml=p.length?gl/p.length:0;
+ const dec=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:2}),t=v=>n?v:"—";let cap=start,peak=start,dd=0,ddp=0,seqW=0,seqL=0,maxW=0,maxL=0;
+ for(const x of l){cap=r2(cap+x.r);peak=Math.max(peak,cap);if(peak-cap>dd){dd=r2(peak-cap);ddp=peak>0?dd/peak*100:0}seqW=x.r>0?seqW+1:0;seqL=x.r<0?seqL+1:0;maxW=Math.max(maxW,seqW);maxL=Math.max(maxL,seqL)}
+ const br=r2(l.reduce((s,x)=>s+calc(x.o).bruto,0));
+ metRows=[["Resultado bruto",t(brl(br)),tone(br)],["Resultado líquido",t(brl(tot)),tone(tot)],["Retorno sobre o capital",n&&base>0?dec(tot/base*100)+"%":"—"],["Operações",String(n)],["Taxa de acerto",t(dec(w.length/n*100)+"%")],["Média dos gains",w.length?brl(r2(mw)):"—"],["Média das losses",p.length?brl(r2(-ml)):"—"],["Payoff (gain médio / loss médio)",w.length&&p.length?dec(mw/ml):"—"],["Fator de lucro",gl>0?dec(gw/gl):"—"],["Expectativa por operação",t(brl(r2(tot/n)))],["Total de gains",w.length?brl(gw):"—","g"],["Total de losses",p.length?brl(-gl):"—","l"],["Taxas B3",t(brl(r2(l.reduce((s,x)=>s+calc(x.o).taxas,0))))],["Maior gain",w.length?brl(Math.max(...w.map(x=>x.r))):"—"],["Maior loss",p.length?brl(Math.min(...p.map(x=>x.r))):"—"],["Drawdown máximo",t(brl(dd)+(ddp?" ("+dec(ddp)+"%)":""))],["Maior sequência de gains",String(maxW)],["Maior sequência de losses",String(maxL)]];
+ const pm=movs().filter(inside),ap=r2(pm.filter(m=>m.tipo==="aporte").reduce((s,m)=>s+m.valor,0)),re=r2(pm.filter(m=>m.tipo!=="aporte").reduce((s,m)=>s+m.valor,0));metRows.unshift(["Capital no início do período",brl(start)],["Aportes",brl(ap),ap?"g":""],["Retiradas",brl(re?-re:0),re?"l":""],["Capital no fim do período",brl(r2(start+ap-re+tot))]);
+ const rm=$("relMovs");rm.textContent="";if(!pm.length)empty(rm,4,"Nenhum aporte ou retirada no período.");for(const m of pm){const tr=rm.insertRow();cell(tr,m.data.split("-").reverse().join("/"));cell(tr,m.tipo==="aporte"?"Aporte":"Retirada");cell(tr,brl(sinal(m)),tone(sinal(m)));cell(tr,m.obs||"—")}
+ const k=$("met");k.textContent="";for(const[a,v,c]of metRows){const d=document.createElement("div"),s=document.createElement("span"),b=document.createElement("b");s.textContent=a;b.textContent=v;b.className=c||"";d.append(s,b);k.append(d)}
+ const group=(id,key,order)=>{const g={};for(const x of l)(g[key(x.o)]||=[]).push(x);const tb=$(id);tb.textContent="";if(!n)empty(tb,4,"Sem operações no período.");for(const[name,a]of Object.entries(g).sort(order)){const tr=tb.insertRow();cell(tr,name);cell(tr,String(a.length));cell(tr,dec(a.filter(x=>x.r>0).length/a.length*100)+"%");cell(tr,brl(sum(a)),tone(sum(a)))}};
+ group("porAtivo",o=>o.ativo,(a,b)=>sum(b[1])-sum(a[1]));group("porEstr",o=>o.estrategia||"Sem estratégia",(a,b)=>sum(b[1])-sum(a[1]));const dias=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];group("porDia",o=>dias[new Date(o.data+"T12:00:00").getDay()],(a,b)=>dias.indexOf(a[0])-dias.indexOf(b[0]));
+}
+$("de").onchange=$("ate").onchange=report;$("tudo").onclick=()=>{$("de").value=$("ate").value="";report()};$("mesAtual").onclick=()=>{$("de").value=hoje().slice(0,8)+"01";$("ate").value=hoje();report()};
+$("relPdf").onclick=async()=>{const msg=t=>$("relMsg").textContent=t;if(!window.jspdf)return msg("O gerador de PDF não carregou. Recarregue a página e tente de novo.");try{report();const doc=new window.jspdf.jsPDF(),p=profiles[viewingId]||{},br=d=>d.split("-").reverse().join("/"),clean=v=>String(v).replace(/[\u00a0\u202f]/g," ").replace(/\u2212/g,"-").replace(/\u2014/g,"-");doc.setFontSize(16);doc.text("INVESTIMENTOS - Relatório de performance",14,16);doc.setFontSize(10);doc.text(clean(`${p.username||authUser.email} · ${p.brokerage||""} · conta ${p.account_number||""}`),14,23);doc.text(`Período: ${$("de").value?br($("de").value):"início"} a ${$("ate").value?br($("ate").value):"hoje"} · Emitido em ${br(hoje())}`,14,28);let y=33;const tabela=(titulo,head,body)=>{if(!body.length)return;if(y>255||(body.length<25&&y+9+(body.length+1)*7.5>285)){doc.addPage();y=14}doc.setFontSize(12);doc.text(titulo,14,y+4);doc.autoTable({startY:y+7,head:[head],body:body.map(r=>r.map(clean)),theme:"striped",styles:{fontSize:9},headStyles:{fillColor:[20,86,122]},margin:{left:14,right:14}});y=doc.lastAutoTable.finalY+5};const linhas=id=>[...$(id).rows].filter(r=>r.cells.length>1).map(r=>[...r.cells].map(c=>c.textContent));tabela("Resumo",["Indicador","Valor"],metRows.map(r=>[r[0],r[1]]));tabela("Aportes e retiradas",["Data","Tipo","Valor","Observação"],linhas("relMovs"));tabela("Por ativo",["Ativo","Operações","Acerto","Resultado"],linhas("porAtivo"));tabela("Por estratégia",["Estratégia","Operações","Acerto","Resultado"],linhas("porEstr"));tabela("Por dia da semana",["Dia","Operações","Acerto","Resultado"],linhas("porDia"));doc.save("relatorio-performance-"+hoje()+".pdf");msg("")}catch(e){msg("Não foi possível gerar o PDF: "+e.message)}};
+$("relCsv").onclick=()=>{const t="indicador;valor\nPeríodo;"+($("de").value||"início")+" a "+($("ate").value||"hoje")+"\n"+metRows.map(r=>r[0]+";"+r[1]).join("\n")+"\n\ndata;tipo;valor;observacao\n"+movs().filter(m=>(!$("de").value||m.data>=$("de").value)&&(!$("ate").value||m.data<=$("ate").value)).map(m=>[m.data,m.tipo,String(m.valor).replace(".",","),csvTxt(m.obs)].join(";")).join("\n");download("relatorio-performance.csv","\ufeff"+t,"text/csv;charset=utf-8")};
+document.querySelectorAll("nav button[data-v]").forEach(b=>b.onclick=()=>{for(const x of document.querySelectorAll("nav button[data-v]")){x.setAttribute("aria-pressed",x===b);$(x.dataset.v).hidden=x!==b}});
+$("movForm").onsubmit=async e=>{e.preventDefault();const m={id:novoId(),tipo:$("mTipo").value,data:$("mData").value,valor:r2(num($("mValor").value)),obs:$("mObs").value.trim(),dono:viewingId,criado:Date.now()},msg=t=>$("mMsg").textContent=t;if(!m.data||!(m.valor>0))return msg("Informe a data e um valor maior que zero.");const atual=r2(mine().reduce((s,o)=>s+calc(o).liq,cfg.capital)+movs().reduce((s,x)=>s+sinal(x),0));if(m.tipo==="retirada"&&m.valor>atual)return msg("A retirada é maior que o capital atual ("+brl(atual)+").");$("mAdd").disabled=true;try{await persist(m);ops.push(m);$("mValor").value=$("mObs").value="";msg("");render()}catch(err){msg("Não foi possível salvar: "+errorText(err))}finally{$("mAdd").disabled=false}};
+$("mesForm").onsubmit=async e=>{e.preventDefault();const mes=$("pMes").value,irrf=$("pIrrf").value.trim()?num($("pIrrf").value):null,pd=$("pData").value,pv=$("pValor").value.trim()?num($("pValor").value):null,msg=t=>$("pMsg").textContent=t;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)||(irrf!=null&&!(irrf>=0))||(pv!=null&&!(pv>0)))return msg("Informe o mês e use valores válidos.");if(!!pd!==(pv!=null))return msg("Para registrar o pagamento, informe a data e o valor.");$("pSave").disabled=true;try{const old=mesDoc(mes),o={id:old.id||novoId(),tipo:"mes",mes,irrf,pagoData:pd,pagoValor:pv,dono:viewingId,criado:old.criado||Date.now()};await persist(o);ops=ops.filter(x=>x.id!==o.id&&!(x.tipo==="mes"&&x.mes===mes&&x.dono===viewingId)).concat(o);render();msg("Mês salvo.")}catch(err){msg("Não foi possível salvar: "+errorText(err))}finally{$("pSave").disabled=false}};
+function download(name,data,type){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+$("bkp").onclick=()=>{const data=JSON.stringify({app:"diario-daytrade",versao:2,perfil:{corretora:profiles[viewingId]?.brokerage,conta:profiles[viewingId]?.account_number},config:cfg,registros:own()});download("backup-investimentos-"+hoje()+".json",data,"application/json")};
+const isNum=v=>typeof v==="number"&&isFinite(v),isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v),txt=v=>String(v??"").slice(0,300);
+function limpa(r){const base={dono:viewingId,criado:isNum(r.criado)?r.criado:Date.now()};if(r.tipo==="mes")return /^\d{4}-\d{2}$/.test(r.mes)?{...base,id:novoId(),tipo:"mes",mes:r.mes,irrf:isNum(r.irrf)?r.irrf:null,pagoData:isDate(r.pagoData)?r.pagoData:"",pagoValor:isNum(r.pagoValor)?r.pagoValor:null}:null;if(r.tipo)return(r.tipo==="aporte"||r.tipo==="retirada")&&isDate(r.data)&&r.valor>0&&isNum(r.valor)?{...base,id:novoId(),tipo:r.tipo,data:r.data,valor:r.valor,obs:txt(r.obs)}:null;if(!(isDate(r.data)&&[r.qtd,r.compra,r.venda,r.corr,r.taxa].every(isNum)))return null;return{...base,id:novoId(),data:r.data,qtd:r.qtd,compra:r.compra,venda:r.venda,corr:r.corr,taxa:r.taxa,taxasNota:isNum(r.taxasNota)?r.taxasNota:null,mercado:Object.hasOwn(MULT,r.mercado)?r.mercado:"acao",modo:r.modo==="swing"?"swing":"day",ativo:txt(r.ativo),nota:txt(r.nota),estrategia:txt(r.estrategia),obs:txt(r.obs)}}
+$("restore").onchange=async()=>{const f=$("restore").files[0],msg=t=>$("bkpMsg").textContent=t;if(!f)return;let n=0,bad=0;try{const b=JSON.parse(await f.text());if(b.app!=="diario-daytrade"||!Array.isArray(b.registros))return msg("Este arquivo não é um backup deste sistema.");for(const r of b.registros){const o=limpa(r||{});if(!o){bad++;continue}await persist(o);ops.push(o);msg(`Restaurando… ${++n}`)}const c=b.config||{};if(isNum(c.capital)&&isNum(c.taxa)){const next={capital:c.capital,b3_rate:c.taxa,daily_loss_limit:isNum(c.limite)?c.limite:0};const {error}=await sb.from("settings").upsert({user_id:viewingId,...next});if(error)throw error;cfg={capital:c.capital,taxa:c.taxa,limite:next.daily_loss_limit};cfgs[viewingId]=cfg;fill()}render();fillMes();msg(`${n} registros restaurados`+(bad?`, ${bad} ignorados.`:"."))}catch(e){render();msg(`Restauração interrompida após ${n} registros: ${errorText(e)}`)}$("restore").value=""};
+function read(){const t=$("taxasNota").value.trim(),o={mercado:$("mercado").value,modo:$("modo").value,data:$("data").value,nota:$("nota").value.trim(),ativo:$("ativo").value.trim().toUpperCase(),qtd:num($("qtd").value.replace(/\./g,"")),compra:num($("compra").value),venda:num($("venda").value),corr:num($("corr").value||"0"),taxasNota:t?num(t):null,estrategia:$("estrategia").value.trim(),obs:$("obs").value.trim(),taxa:editing?editing.taxa:cfg.taxa};return o.data&&o.ativo&&o.qtd>0&&Number.isInteger(o.qtd)&&o.compra>0&&o.venda>0&&o.corr>=0&&(t?o.taxasNota>=0:o.mercado==="acao")?o:null}
+$("form").oninput=()=>{const o=read();if(!o){$("preview").textContent="";return}const c=calc(o);$("preview").textContent=`Resultado bruto ${brl(c.bruto)} · Taxas B3 ${brl(c.taxas)} · Resultado líquido ${brl(c.liq)}`};
+function reset(){editing=null;$("mData").value=hoje();$("mValor").value=$("mObs").value="";$("mMsg").textContent="";for(const i of["nota","ativo","qtd","compra","venda","taxasNota","estrategia","obs"])$(i).value="";$("mercado").value="acao";$("modo").value="day";$("pMes").value=hoje().slice(0,7);$("corr").value="0";$("data").value=hoje();$("formTitle").textContent="Nova operação";$("add").textContent="Lançar operação";$("cancel").hidden=true;$("preview").textContent=""}
+function edit(o){if(o.dono!==viewingId)return;editing=o;for(const i of["data","ativo"])$(i).value=o[i];$("nota").value=o.nota||"";$("mercado").value=o.mercado||"acao";$("modo").value=o.modo||"day";$("estrategia").value=o.estrategia||"";$("obs").value=o.obs||"";$("taxasNota").value=o.taxasNota!=null?String(o.taxasNota).replace(".",","):"";for(const i of["qtd","compra","venda","corr"])$(i).value=String(o[i]).replace(".",",");$("formTitle").textContent="Editar operação";$("add").textContent="Salvar alteração";$("cancel").hidden=false;$("form").scrollIntoView({behavior:"smooth",block:"center"})}
+$("cancel").onclick=reset;
+$("form").onsubmit=async e=>{e.preventDefault();const o=read();if(!o){$("preview").textContent="Preencha data, ativo, quantidade, compra e venda. Em opções, WIN e WDO, informe também as taxas B3 da nota.";return}const id=editing?editing.id:novoId();o.id=id;o.criado=editing?editing.criado:Date.now();o.dono=viewingId;$("add").disabled=true;try{await persist(o);ops=ops.filter(p=>p.id!==id).concat(o);reset();render()}catch(err){status("Não foi possível salvar: "+errorText(err))}finally{$("add").disabled=false}};
+$("salvarCfg").onclick=async()=>{const c=num($("capital").value||"0"),t=num($("taxa").value);if(!(c>=0&&t>=0&&t<1)){status("Capital ou taxa inválidos. Use números como 10000 e 0,023.");return}const lm=$("cLimite").value.trim()?num($("cLimite").value):0;if(!(lm>=0)){status("Limite de perda inválido.");return}const next={capital:c,taxa:t,limite:lm},prof={brokerage:$("cCorretora").value.trim(),account_number:$("cConta").value.trim()};try{const {error:e1}=await sb.from("settings").upsert({user_id:viewingId,capital:c,b3_rate:t,daily_loss_limit:lm});if(e1)throw e1;const {error:e2}=await sb.from("profiles").update(prof).eq("id",viewingId);if(e2)throw e2;cfg=cfgs[viewingId]=next;profiles[viewingId]={...profiles[viewingId],...prof};updateWho();render();status("Configuração salva. A nova taxa vale para os próximos lançamentos.")}catch(e){status("Não foi possível salvar: "+errorText(e))}};
+function fill(){$("cLimite").value=cfg.limite?String(cfg.limite).replace(".",","):"";$("capital").value=String(cfg.capital).replace(".",",");$("taxa").value=String(cfg.taxa).replace(".",",")}
+$("csv").onclick=()=>{const t="data;tipo;nota;estrategia;observacao;ativo;quantidade;compra;venda;corretagem;resultado bruto;taxas;resultado liquido\n"+mine().map(o=>{const c=calc(o),s=v=>String(v||"").replace(/[;\r\n.]/g," ").replace(/^[=+\-@]/,"");return[o.data,tipoOp(o),s(o.nota),s(o.estrategia),s(o.obs),o.ativo.replace(/[^A-Z0-9]/g,""),o.qtd,o.compra,o.venda,o.corr,c.bruto,c.taxas,c.liq].map(v=>String(v).replace(".",",")).join(";")}).join("\n")+"\n\ndata;tipo;valor;observacao\n"+movs().map(m=>[m.data,m.tipo,String(m.valor).replace(".",","),csvTxt(m.obs)].join(";")).join("\n");download("operacoes-investimentos.csv","\ufeff"+t,"text/csv;charset=utf-8")};
+function setupUI(){
+ // O campo Usuário passa a receber o e-mail do Supabase.
+ const userLabel=$("usr").parentElement; if(userLabel.firstChild && userLabel.firstChild.nodeType===3) userLabel.firstChild.textContent="E-mail"; else userLabel.insertBefore(document.createTextNode("E-mail "),$("usr"));
+ $("usr").type="email";$("usr").autocomplete="username";$("pwd").autocomplete="current-password";
+ $("novoUser").type="button";$("forgot").type="button";
+ $("csv").hidden=$("relCsv").hidden=$("relPdf").hidden=false;
+ $("novoUser").addEventListener("click",()=>{}); // evita depender do fluxo antigo de cadastro.
+}
+(async()=>{setupUI();reset();try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){session=data.session;authUser=session.user;await startApp()}else{gate(true);status("Entre com seu e-mail e senha. Seus dados serão sincronizados pelo Supabase.")}}catch(e){gate(true);status("Falha ao iniciar: "+errorText(e))}})();
+
+</script>
+
+</body></html>
